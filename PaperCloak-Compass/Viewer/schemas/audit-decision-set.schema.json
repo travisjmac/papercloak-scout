@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papercloak.com/schemas/audit-decision-set-v1.json",
+  "title": "PaperCloak Compass audit decision set",
+  "type": "object",
+  "required": ["papercloakCompass", "decisionSetId", "status", "source", "decisions"],
+  "properties": {
+    "status": { "enum": ["draft", "team-review", "approved"] },
+    "decisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["decisionItemId", "findingId", "action"],
+        "properties": {
+          "action": { "enum": ["leave-open", "discuss", "verify", "create-task", "create-specification", "defer", "accept-risk", "not-applicable", "duplicate", "already-resolved"] }
+        }
+      }
+    }
+  }
+}

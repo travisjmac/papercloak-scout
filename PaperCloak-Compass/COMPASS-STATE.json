@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "compassVersion": "0.2.0",
+  "structureVersion": 2,
+  "initialized": true,
+  "projectId": "b2443bdf-85fc-46eb-82fc-2462c0a27468",
+  "projectName": "PaperCloak Scout",
+  "taskIdPrefix": "PSC",
+  "initializedAt": "2026-08-10T01:20:23.095Z",
+  "projectRootName": "papercloak-scout",
+  "versionControl": {
+    "type": "git"
+  }
+}

@@ -1,0 +1,366 @@
+<!doctype html>
+<!--
+PaperCloak Compass Viewer
+Created by Travis MacDonald
+
+“The Machine is only a tool after all, which can help humanity progress faster by
+ taking some of the burdens of calculations and interpretations off its back.
+ The task of the human brain remains what it has always been; that of discovering
+ new data to be analyzed, and of devising new concepts to be tested.”
+— Isaac Asimov, “The Evitable Conflict,” I, Robot (1950)
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaperCloak Compass Viewer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f1eb; --panel: #fffdf9; --panel-2: #f0ebe2; --text: #1e2934;
+      --muted: #66727f; --line: #d7d0c4; --accent: #3f6654; --accent-2: #29463a;
+      --danger: #9c2f39; --warn: #9a6512; --ok: #2e6d4b; --shadow: 0 16px 42px rgba(30,41,52,.12);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#111916; --panel:#18231f; --panel-2:#202f29; --text:#edf3ef; --muted:#a9b7af; --line:#34483f; --accent:#8dc7a8; --accent-2:#b7dec9; --shadow:0 16px 42px rgba(0,0,0,.32); }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); line-height:1.5; }
+    button, select, input, textarea { font:inherit; }
+    button { cursor:pointer; }
+    .shell { width:min(1180px, calc(100% - 28px)); margin:28px auto 56px; }
+    .hero { background:linear-gradient(145deg, var(--panel), var(--panel-2)); border:1px solid var(--line); border-radius:24px; padding:28px; box-shadow:var(--shadow); }
+    .brand { display:flex; gap:16px; align-items:center; }
+    .mark { width:54px; height:54px; display:grid; place-items:center; border-radius:18px; background:var(--accent); color:var(--bg); font-weight:900; font-size:24px; }
+    h1,h2,h3 { line-height:1.15; }
+    h1 { margin:0; font-size:clamp(1.8rem,4vw,3rem); }
+    .subtitle { color:var(--muted); margin:.4rem 0 0; }
+    blockquote { margin:24px 0 0; border-left:4px solid var(--accent); padding:2px 0 2px 18px; color:var(--muted); font-family:Georgia,serif; }
+    blockquote footer { margin-top:8px; font-family:inherit; font-size:.9rem; }
+    .toolbar,.actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+    .btn { border:1px solid var(--line); background:var(--panel); color:var(--text); padding:10px 14px; border-radius:12px; font-weight:700; }
+    .btn.primary { background:var(--accent); color:var(--bg); border-color:transparent; }
+    .btn.danger { border-color:var(--danger); color:var(--danger); }
+    .btn:disabled { opacity:.48; cursor:not-allowed; }
+    .paste { margin-top:14px; display:none; }
+    .paste.open { display:block; }
+    textarea { width:100%; min-height:160px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--text); }
+    .drop { margin-top:18px; padding:28px; border:2px dashed var(--line); border-radius:16px; text-align:center; color:var(--muted); }
+    .drop.drag { border-color:var(--accent); background:var(--panel-2); }
+    .banner { margin:18px 0 0; border-radius:14px; padding:14px 16px; border:1px solid var(--line); background:var(--panel); }
+    .banner.warn { border-color:var(--warn); }
+    .banner.error { border-color:var(--danger); }
+    .banner.ok { border-color:var(--ok); }
+    .hidden { display:none !important; }
+    .workspace { margin-top:22px; }
+    .meta-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:18px 0; }
+    .meta { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+    .meta strong { display:block; font-size:1.4rem; }
+    .meta span { color:var(--muted); font-size:.9rem; }
+    .filters { position:sticky; top:8px; z-index:3; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(12px); border:1px solid var(--line); border-radius:16px; padding:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .filters label { display:flex; gap:8px; align-items:center; }
+    select,input[type="text"],input[type="date"] { border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:var(--panel); color:var(--text); }
+    .card { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 7px 20px rgba(0,0,0,.06); }
+    .card-head { display:flex; gap:14px; justify-content:space-between; align-items:flex-start; padding:18px; background:var(--panel-2); }
+    .card-head h3 { margin:0; }
+    .badges { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+    .badge { padding:4px 8px; border-radius:999px; border:1px solid var(--line); font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.03em; }
+    .severity-critical,.severity-high { color:var(--danger); }
+    .severity-medium { color:var(--warn); }
+    .severity-low,.severity-informational { color:var(--ok); }
+    .card-body { padding:18px; }
+    details { border-top:1px solid var(--line); padding:12px 0 0; margin-top:14px; }
+    summary { cursor:pointer; font-weight:800; }
+    .evidence { padding-left:20px; }
+    .decision-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    .field label { color:var(--muted); font-size:.88rem; font-weight:700; }
+    .field.full { grid-column:1/-1; }
+    .field textarea { min-height:92px; }
+    .card-foot { display:flex; flex-wrap:wrap; gap:8px; padding:14px 18px; border-top:1px solid var(--line); }
+    .savebar { margin-top:22px; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    dialog { width:min(620px,calc(100% - 24px)); border:1px solid var(--line); border-radius:20px; background:var(--panel); color:var(--text); padding:0; box-shadow:var(--shadow); }
+    dialog::backdrop { background:rgba(0,0,0,.55); }
+    .dialog-body { padding:22px; }
+    .dialog-body h2 { margin-top:0; }
+    .radio-list { display:grid; gap:10px; margin:14px 0; }
+    .radio-list label { border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:12px; max-height:50vh; overflow:auto; }
+    footer.page { color:var(--muted); text-align:center; margin-top:28px; font-size:.88rem; }
+    @media print { .toolbar,.drop,.filters,.savebar,.card-foot,.paste { display:none !important; } .shell { width:100%; margin:0; } .hero,.card { box-shadow:none; } }
+
+    /* Compass report-viewer visual system: bright report canvas, navy product chrome, blue actions. */
+    :root {
+      color-scheme: light;
+      --bg: #f7f9fc;
+      --panel: #ffffff;
+      --panel-2: #f5f8fb;
+      --text: #10294b;
+      --muted: #64748b;
+      --line: #dfe7f0;
+      --accent: #146ee8;
+      --accent-2: #0b4faa;
+      --danger: #e11d2e;
+      --warn: #f08a14;
+      --ok: #16835c;
+      --shadow: 0 10px 28px rgba(20, 55, 100, .06);
+    }
+    body { background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; }
+    .app-nav { min-height: 66px; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:0 28px; background:#061b36; color:#fff; }
+    .app-brand { display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; }
+    .app-mark { width:38px; height:38px; display:grid; place-items:center; border:2px solid rgba(255,255,255,.88); border-radius:50%; color:#fff; font-weight:900; font-size:14px; }
+    .app-brand strong,.app-brand small { display:block; line-height:1.1; }
+    .app-brand strong { font-size:15px; letter-spacing:.05em; }
+    .app-brand small { margin-top:5px; color:#b8c8dc; font-size:10px; letter-spacing:.11em; }
+    .app-nav-links { display:flex; align-items:center; gap:8px; }
+    .app-nav-links a { padding:23px 14px 20px; border-bottom:2px solid transparent; color:#d6e1ef; font-size:12px; font-weight:800; letter-spacing:.035em; text-decoration:none; text-transform:uppercase; }
+    .app-nav-links a:hover,.app-nav-links a:focus-visible,.app-nav-links a.active { color:#fff; border-bottom-color:#54a1ff; }
+    .theme-indicator { width:30px; height:30px; display:grid; place-items:center; margin-left:8px; border-left:1px solid rgba(255,255,255,.18); color:#fff; font-size:18px; }
+    .shell { width:min(1440px, calc(100% - 40px)); margin:0 auto 54px; }
+    .hero { border:0; border-radius:0; padding:28px 0 22px; background:transparent; box-shadow:none; }
+    .hero .brand { display:block; }
+    .hero .brand > .mark { display:none; }
+    .hero .brand h1 { margin:0; color:var(--text); font-size:28px; letter-spacing:-.035em; }
+    .hero .brand .subtitle { margin-top:8px; color:#314e70; font-size:12px; }
+    .hero blockquote { display:none; }
+    .toolbar { margin-top:0; justify-content:flex-end; }
+    .btn { min-height:36px; padding:8px 13px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--text); font-size:12px; font-weight:800; box-shadow:0 1px 2px rgba(20,55,100,.04); }
+    .btn:hover,.btn:focus-visible { border-color:#a9c7ed; background:#f6faff; }
+    .btn.primary { background:var(--accent); color:#fff; }
+    .btn.primary:hover,.btn.primary:focus-visible { background:#0b5ecf; }
+    .drop { margin-top:18px; padding:18px; border:1px dashed #b8c9dd; border-radius:8px; background:#fff; font-size:12px; }
+    .banner { margin:14px 0 0; border-radius:7px; padding:12px 14px; background:#fff; }
+    .workspace { margin-top:4px; }
+    .workspace > header { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px; }
+    .workspace > header h2 { margin:0; color:var(--text); font-size:24px; letter-spacing:-.03em; }
+    .meta-grid { grid-template-columns:repeat(5, minmax(0,1fr)); gap:14px; margin:0 0 20px; }
+    .meta { min-height:94px; padding:17px 18px; border:1px solid var(--line); border-radius:7px; background:#fff; box-shadow:var(--shadow); }
+    .meta strong { color:var(--text); font-size:23px; letter-spacing:-.035em; }
+    .meta span { color:var(--muted); font-size:11px; font-weight:800; text-transform:capitalize; }
+    .meta:nth-child(2) strong { color:var(--danger); }
+    .meta:nth-child(3) strong { color:#d97706; }
+    .meta:nth-child(4) strong { color:var(--ok); }
+    .meta:nth-child(5) strong { color:var(--accent); }
+    .filters { position:static; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; }
+    .filters label { min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:6px; background:#fff; color:#3d5572; font-size:12px; }
+    .filters select,.filters input[type="text"],.filters input[type="date"] { border:0; border-radius:0; padding:7px 5px; background:transparent; color:var(--text); font-size:12px; }
+    .filters .btn { margin-left:auto; }
+    .card { margin-top:8px; border:1px solid var(--line); border-radius:6px; background:#fff; box-shadow:0 2px 8px rgba(20,55,100,.035); }
+    .card-head { min-height:58px; align-items:center; padding:11px 14px; background:#fff; }
+    .card-head h3 { color:var(--text); font-size:13px; letter-spacing:-.01em; }
+    .badges { margin-top:6px; }
+    .badge { padding:3px 7px; border-radius:5px; font-size:10px; letter-spacing:.02em; }
+    .severity-critical,.severity-high { border-color:#ffc7cc; background:#fff1f2; color:var(--danger); }
+    .severity-medium { border-color:#ffd7a5; background:#fff8ed; color:#c86d00; }
+    .severity-low { border-color:#bfe7d2; background:#effbf4; color:#13734f; }
+    .severity-informational { border-color:#bfd8ff; background:#eff6ff; color:#145fc6; }
+    .card-body { padding:14px; }
+    .card-body > p { margin:0; color:#46617e; font-size:12px; }
+    .decision-grid { gap:9px; margin-top:14px; padding-top:13px; }
+    .field { gap:4px; }
+    .field label { color:#536b86; font-size:10px; font-weight:800; }
+    .field input,.field select,.field textarea { min-height:34px; border:1px solid #d8e2ed; border-radius:5px; background:#fff; color:var(--text); font-size:11px; }
+    .field textarea { min-height:72px; }
+    details { padding-top:10px; margin-top:11px; border-top:1px solid #edf1f5; }
+    summary { color:#2b5b92; font-size:11px; }
+    .card-foot { padding:10px 14px; border-top:1px solid #edf1f5; }
+    .savebar { margin-top:18px; padding:15px 17px; border:1px solid var(--line); border-radius:7px; background:#fff; box-shadow:var(--shadow); }
+    .savebar .subtitle { font-size:11px; }
+    dialog { border-radius:9px; }
+    :focus-visible { outline:3px solid rgba(20,110,232,.36); outline-offset:2px; }
+    @media (max-width: 900px) {
+      .app-nav { padding:0 16px; }
+      .app-nav-links a { padding-inline:8px; }
+      .meta-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
+      .workspace > header { display:block; }
+      .filters .btn { margin-left:0; }
+    }
+    @media (max-width: 640px) {
+      .app-nav-links { display:none; }
+      .shell { width:min(100% - 24px, 1440px); }
+      .hero { padding-top:20px; }
+      .toolbar { justify-content:flex-start; }
+      .meta-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .filters { align-items:stretch; }
+      .filters label,.filters .btn { width:100%; justify-content:space-between; margin-left:0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-nav">
+    <a class="app-brand" href="#top" aria-label="Project Compass report viewer home"><span class="app-mark">PC</span><span><strong>PROJECT COMPASS</strong><small>REPORT VIEWER</small></span></a>
+    <nav class="app-nav-links" aria-label="Primary navigation">
+      <a href="#workspace">Dashboard</a>
+      <a class="active" href="#workspace">Report Viewer</a>
+      <a href="#compatibility">Documentation</a>
+      <a href="#viewerVersion">About</a>
+      <span class="theme-indicator" aria-hidden="true">☼</span>
+    </nav>
+  </header>
+  <main class="shell" id="top">
+    <section class="hero">
+      <div class="brand"><div class="mark">PC</div><div><h1>PaperCloak Compass Viewer</h1><p class="subtitle">One local interface for Compass audits, tasks, tests, decisions, reports, and exports.</p></div></div>
+      <blockquote>“The Machine is only a tool after all, which can help humanity progress faster by taking some of the burdens of calculations and interpretations off its back. The task of the human brain remains what it has always been; that of discovering new data to be analyzed, and of devising new concepts to be tested.”<footer>— Isaac Asimov, “The Evitable Conflict,” <em>I, Robot</em> (1950)</footer></blockquote>
+      <div class="toolbar">
+        <button class="btn primary" id="loadButton">Load report</button>
+        <button class="btn" id="pasteButton">Paste report JSON</button>
+        <button class="btn" id="loadDecisionsButton" disabled>Load audit decisions</button>
+        <button class="btn" id="rawButton" disabled>View raw JSON</button>
+        <input id="fileInput" type="file" accept="application/json,.json" hidden>
+        <input id="decisionInput" type="file" accept="application/json,.json" hidden>
+      </div>
+      <div class="paste" id="pastePanel"><textarea id="pasteArea" placeholder="Paste a PaperCloak Compass JSON package here"></textarea><div class="actions"><button class="btn primary" id="openPasted">Open pasted package</button><button class="btn" id="cancelPaste">Cancel</button></div></div>
+      <div class="drop" id="dropZone">Drop a Compass JSON package here. Files stay in this browser and are not uploaded.</div>
+      <div id="compatibility" class="banner hidden"></div>
+    </section>
+
+    <section class="workspace hidden" id="workspace">
+      <header><h2 id="packageTitle"></h2><p id="packageSummary" class="subtitle"></p></header>
+      <div class="meta-grid" id="metaGrid"></div>
+      <div class="filters" id="filters">
+        <label>Severity <select id="severityFilter"><option value="all">All</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>informational</option></select></label>
+        <label>Status <select id="stateFilter"><option value="all">All</option></select></label>
+        <label><input type="checkbox" id="undecidedOnly"> Pending choices only</label>
+        <button class="btn" id="selectAll">Select visible</button>
+        <button class="btn" id="clearSelection">Clear selection</button>
+      </div>
+      <div id="items"></div>
+      <div class="savebar">
+        <div><strong id="reviewProgress">No decisions recorded</strong><div class="subtitle">The Viewer never modifies canonical project files. It saves JSON for Compass to validate and process.</div></div>
+        <div class="actions"><button class="btn" id="saveFull">Save full review package</button><button class="btn primary" id="saveDecisions">Save audit decisions</button></div>
+      </div>
+    </section>
+
+    <footer class="page">PaperCloak Compass Viewer v<span id="viewerVersion"></span> · Created by Travis MacDonald · Offline, local file processing</footer>
+  </main>
+
+  <dialog id="saveDialog"><div class="dialog-body"><h2>Save audit decisions</h2><p>Choose the decision-set stage. Only an approved file can later authorize Compass processing.</p><div class="radio-list"><label><input type="radio" name="saveStatus" value="draft" checked> <strong>Draft</strong><br><span class="subtitle">Incomplete or personal working choices.</span></label><label><input type="radio" name="saveStatus" value="team-review"> <strong>Ready for team review</strong><br><span class="subtitle">Share choices and comments; does not authorize processing.</span></label><label><input type="radio" name="saveStatus" value="approved"> <strong>Approved for processing</strong><br><span class="subtitle">Explicit authorization package. It still does not modify the project by itself.</span></label></div><div class="field"><label for="savedBy">Reviewer / approver</label><input id="savedBy" type="text"></div><div class="field" style="margin-top:12px"><label for="setNotes">Decision-set notes</label><textarea id="setNotes"></textarea></div><div id="saveValidation" class="banner hidden"></div><div class="dialog-actions"><button class="btn" id="cancelSave">Cancel</button><button class="btn primary" id="confirmSave">Save JSON</button></div></div></dialog>
+  <dialog id="rawDialog"><div class="dialog-body"><h2>Raw package JSON</h2><pre id="rawJson"></pre><div class="dialog-actions"><button class="btn" id="copyRaw">Copy</button><button class="btn primary" id="closeRaw">Close</button></div></div></dialog>
+  <dialog id="discussionDialog"><div class="dialog-body"><h2>Discuss with an LLM</h2><p>Copy a bounded prompt. It asks the LLM to discuss the finding without implementing or changing workflow records.</p><pre id="discussionPrompt"></pre><div class="dialog-actions"><button class="btn" id="copyDiscussion">Copy prompt</button><button class="btn primary" id="closeDiscussion">Close</button></div></div></dialog>
+
+  <script>
+    'use strict';
+    const VIEWER = { name:'PaperCloak Compass Viewer', version:'0.2.0', schemaMin:1, schemaMax:1 };
+    const $ = id => document.getElementById(id);
+    const state = { package:null, decisions:new Map(), compatibility:'none', dirty:false };
+    $('viewerVersion').textContent = VIEWER.version;
+
+    function semverParts(v){ return String(v||'0.0.0').split(/[.-]/).slice(0,3).map(n=>Number.parseInt(n,10)||0); }
+    function compareSemver(a,b){ const aa=semverParts(a), bb=semverParts(b); for(let i=0;i<3;i++){ if(aa[i]>bb[i]) return 1; if(aa[i]<bb[i]) return -1; } return 0; }
+    function escapeHtml(v){ return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+    function safeArray(v){ return Array.isArray(v)?v:[]; }
+    function slug(v){ return String(v||'package').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,64)||'package'; }
+    function stamp(){ return new Date().toISOString().replace(/:/g,'').replace(/\.\d{3}Z$/,'Z'); }
+    function download(name,data){ const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+    async function copyText(text){ try{ await navigator.clipboard.writeText(text); return true; }catch{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; } }
+
+    function showBanner(message,type='ok') { const el=$('compatibility'); el.className=`banner ${type}`; el.innerHTML=message; }
+    function validateEnvelope(pkg){
+      if(!pkg || typeof pkg!=='object' || !pkg.papercloakCompass) throw new Error('Missing papercloakCompass package envelope.');
+      const env=pkg.papercloakCompass;
+      if(!Number.isInteger(env.schemaVersion)) throw new Error('Missing numeric schemaVersion.');
+      if(!env.stage || !env.packageType) throw new Error('Missing stage or packageType.');
+      const req=env.viewerRequirements||{};
+      if(env.schemaVersion<VIEWER.schemaMin || env.schemaVersion>VIEWER.schemaMax) return {mode:'blocked',message:`This package uses schema ${env.schemaVersion}. Viewer ${VIEWER.version} supports schemas ${VIEWER.schemaMin}–${VIEWER.schemaMax}. Request a newly generated JSON package from the current Compass installation.`};
+      if(req.minimumVersion && compareSemver(VIEWER.version,req.minimumVersion)<0) return {mode:'blocked',message:`This package requires Compass Viewer ${escapeHtml(req.minimumVersion)} or newer. Current Viewer: ${VIEWER.version}. Obtain the latest Viewer before reviewing or approving it.`};
+      if(req.testedThroughVersion && compareSemver(VIEWER.version,req.testedThroughVersion)>0) return {mode:'warning',message:`This older package was tested only through Viewer ${escapeHtml(req.testedThroughVersion)}. It may still display, but regenerate the JSON from canonical Compass records before approval if anything appears incomplete.`};
+      if(env.compassVersion && compareSemver(env.compassVersion,VIEWER.version)>0) return {mode:'warning',message:`This package was generated by Compass ${escapeHtml(env.compassVersion)}, newer than Viewer ${VIEWER.version}. Display accuracy and compatibility cannot be guaranteed. Update CompassViewer.html before approval.`};
+      return {mode:'compatible',message:`Compatible package · ${escapeHtml(env.stage)} · ${escapeHtml(env.packageType)} · schema ${env.schemaVersion}`};
+    }
+
+    function openPackage(pkg, sourceName='pasted JSON'){
+      const compatibility=validateEnvelope(pkg);
+      state.package=pkg; state.decisions.clear(); state.dirty=false; state.compatibility=compatibility.mode;
+      $('rawButton').disabled=false;
+      const type=compatibility.mode==='blocked'?'error':compatibility.mode==='warning'?'warn':'ok';
+      showBanner(`<strong>${compatibility.mode==='blocked'?'Compatibility blocked':compatibility.mode==='warning'?'Compatibility warning':'Package loaded'}</strong><br>${compatibility.message}<br><span class="subtitle">Source: ${escapeHtml(sourceName)}</span>`,type);
+      if(compatibility.mode==='blocked'){ $('workspace').classList.add('hidden'); return; }
+      renderPackage();
+    }
+
+    function renderPackage(){
+      const pkg=state.package, env=pkg.papercloakCompass, summary=pkg.summary||{};
+      $('workspace').classList.remove('hidden');
+      $('loadDecisionsButton').disabled = env.packageType!=='audit-review';
+      $('packageTitle').textContent=summary.title || pkg.audit?.title || `${env.stage} package`;
+      $('packageSummary').textContent=summary.executiveSummary || summary.description || '';
+      const counts=summary.findingCounts||summary.counts||{};
+      const auditMetrics = env.packageType==='audit-review' ? [
+        ['Total findings', counts.total ?? safeArray(pkg.items).length],
+        ['Critical', counts.critical ?? 0],
+        ['Medium', counts.medium ?? 0],
+        ['Low', counts.low ?? 0],
+        ['Informational', counts.informational ?? 0]
+      ] : [
+        ['Stage',env.stage],['Package type',env.packageType],['Compass version',env.compassVersion||'unknown'],['Package ID',env.packageId||'unknown'],
+        ...Object.entries(counts).filter(([,v])=>typeof v==='number').map(([k,v])=>[k.replace(/([A-Z])/g,' $1'),v])
+      ];
+      $('metaGrid').innerHTML=auditMetrics.map(([label,value])=>`<div class="meta"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></div>`).join('');
+      if(env.stage==='audits' && env.packageType==='audit-review') renderAuditItems(); else renderGeneric();
+    }
+
+    function currentDecision(item){
+      const id=item.finding.findingId;
+      if(state.decisions.has(id)) return state.decisions.get(id);
+      const cur=item.currentDecision||{};
+      return { findingId:id, action:cur.action||'', assignee:cur.assignee||'', priority:cur.priority||'', reviewAfter:cur.reviewAfter||'', relatedRecord:cur.relatedRecord||'', notes:cur.notes||'', selected:false };
+    }
+    function actionOptions(selected){ return `<option value="">Choose an action</option>${safeArray(state.package.availableActions).map(a=>`<option value="${escapeHtml(a.id)}" ${a.id===selected?'selected':''}>${escapeHtml(a.label||a.id)}</option>`).join('')}`; }
+    function renderAuditItems(){
+      const allStates=new Set(['pending']);
+      safeArray(state.package.items).forEach(i=>allStates.add(i.currentDecision?.state||'pending'));
+      $('stateFilter').innerHTML='<option value="all">All</option>'+[...allStates].sort().map(s=>`<option>${escapeHtml(s)}</option>`).join('');
+      $('items').innerHTML=safeArray(state.package.items).map((item,index)=>auditCard(item,index)).join('');
+      bindAuditCards(); updateProgress(); applyFilters();
+    }
+    function auditCard(item,index){
+      const f=item.finding, d=currentDecision(item), cur=item.currentDecision||{}, evidence=safeArray(f.evidence);
+      return `<article class="card" data-id="${escapeHtml(f.findingId)}" data-severity="${escapeHtml(f.severity)}" data-state="${escapeHtml(cur.state||'pending')}">
+        <div class="card-head"><div><h3>${escapeHtml(f.findingId)} — ${escapeHtml(f.title)}</h3><div class="badges"><span class="badge severity-${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span><span class="badge">confidence ${escapeHtml(f.confidence)}</span><span class="badge">${escapeHtml(cur.state||'pending')}</span></div></div><label><input class="selectItem" type="checkbox" ${d.selected?'checked':''}> Select</label></div>
+        <div class="card-body"><p>${escapeHtml(f.summary)}</p><details><summary>Evidence and analysis</summary><h4>Evidence</h4>${evidence.length?`<ul class="evidence">${evidence.map(e=>`<li>${e.path?`<code>${escapeHtml(e.path)}${e.lines?':'+escapeHtml(e.lines):''}</code> — `:''}${escapeHtml(e.description)}</li>`).join('')}</ul>`:'<p>No direct path evidence recorded.</p>'}<h4>Potential impact</h4><p>${escapeHtml(f.impact)}</p><h4>Uncertainty</h4><p>${escapeHtml(f.uncertainty)}</p><h4>Verification guidance</h4><ul>${safeArray(f.verificationGuidance).map(x=>`<li>${escapeHtml(x)}</li>`).join('')||'<li>None recorded.</li>'}</ul><h4>Implementation guidance</h4><ul>${safeArray(f.implementationGuidance).map(x=>`<li>${escapeHtml(x)}</li>`).join('')||'<li>None recorded.</li>'}</ul></details>
+        <div class="decision-grid"><div class="field"><label>Action</label><select class="decision action">${actionOptions(d.action)}</select></div><div class="field"><label>Assignee</label><input class="decision assignee" type="text" value="${escapeHtml(d.assignee)}"></div><div class="field"><label>Priority</label><select class="decision priority"><option value="">Not set</option>${['critical','high','medium','low'].map(v=>`<option ${d.priority===v?'selected':''}>${v}</option>`).join('')}</select></div><div class="field"><label>Review after</label><input class="decision reviewAfter" type="date" value="${escapeHtml((d.reviewAfter||'').slice(0,10))}"></div><div class="field"><label>Related record</label><input class="decision relatedRecord" type="text" value="${escapeHtml(d.relatedRecord)}"></div><div class="field full"><label>Notes / rationale / team comments</label><textarea class="decision notes">${escapeHtml(d.notes)}</textarea></div></div></div>
+        <div class="card-foot"><button class="btn discuss">Discuss with LLM</button><button class="btn copyItem">Copy finding JSON</button></div></article>`;
+    }
+    function bindAuditCards(){
+      document.querySelectorAll('.card').forEach(card=>{
+        const id=card.dataset.id, item=state.package.items.find(x=>x.finding.findingId===id);
+        const sync=()=>{ const d=currentDecision(item); d.selected=card.querySelector('.selectItem').checked; ['action','assignee','priority','reviewAfter','relatedRecord','notes'].forEach(k=>d[k]=card.querySelector('.'+k).value.trim()); state.decisions.set(id,d); state.dirty=true; updateProgress(); applyFilters(); };
+        card.querySelectorAll('.decision,.selectItem').forEach(el=>el.addEventListener('input',sync));
+        card.querySelector('.discuss').addEventListener('click',()=>openDiscussion(item));
+        card.querySelector('.copyItem').addEventListener('click',async()=>{ await copyText(JSON.stringify(item,null,2)); card.querySelector('.copyItem').textContent='Copied'; setTimeout(()=>card.querySelector('.copyItem').textContent='Copy finding JSON',1000); });
+      });
+    }
+    function renderGeneric(){
+      $('filters').classList.add('hidden'); $('saveDecisions').disabled=true;
+      $('items').innerHTML=safeArray(state.package.items).map((item,i)=>`<article class="card"><div class="card-head"><h3>${escapeHtml(item.title||item.id||`Item ${i+1}`)}</h3></div><div class="card-body"><pre>${escapeHtml(JSON.stringify(item,null,2))}</pre></div></article>`).join('') || `<article class="card"><div class="card-body"><pre>${escapeHtml(JSON.stringify(state.package,null,2))}</pre></div></article>`;
+    }
+    function applyFilters(){
+      const sev=$('severityFilter').value, st=$('stateFilter').value, undecided=$('undecidedOnly').checked;
+      document.querySelectorAll('.card[data-id]').forEach(card=>{ const d=state.decisions.get(card.dataset.id)||{}; const show=(sev==='all'||card.dataset.severity===sev)&&(st==='all'||card.dataset.state===st)&&(!undecided||!d.action); card.classList.toggle('hidden',!show); });
+    }
+    function updateProgress(){ const items=safeArray(state.package?.items), decided=items.filter(i=>(state.decisions.get(i.finding.findingId)||currentDecision(i)).action).length, selected=items.filter(i=>(state.decisions.get(i.finding.findingId)||currentDecision(i)).selected).length; $('reviewProgress').textContent=`${decided} of ${items.length} findings have choices · ${selected} selected`; }
+    function openDiscussion(item){ const f=item.finding, source=state.package.source||{}; const prompt=`I am reviewing this PaperCloak Compass audit finding.\n\nAudit: ${source.auditId||state.package.audit?.auditId} — ${state.package.summary?.title||''}\nFinding: ${f.findingId} — ${f.title}\nSeverity: ${f.severity}\nConfidence: ${f.confidence}\n\nSummary:\n${f.summary}\n\nEvidence:\n${safeArray(f.evidence).map(e=>`- ${e.path||''}${e.lines?':'+e.lines:''} ${e.description}`).join('\n')||'- None recorded'}\n\nPotential impact:\n${f.impact}\n\nUncertainty:\n${f.uncertainty}\n\nHelp me evaluate the evidence, possible impact, false-positive possibilities, reasonable response options, and what should be verified before deciding. Do not implement changes, create tasks, or modify workflow records.`; $('discussionPrompt').textContent=prompt; $('discussionDialog').showModal(); }
+
+    function selectedDecisions(){
+      return safeArray(state.package.items).map(item=>state.decisions.get(item.finding.findingId)||currentDecision(item)).filter(d=>d.selected||d.action).map(d=>({ decisionItemId:crypto.randomUUID?crypto.randomUUID():`ADI-${Math.random().toString(36).slice(2)}`, findingId:d.findingId, action:d.action||'leave-open', assignee:d.assignee||null, priority:d.priority||null, reviewAfter:d.reviewAfter||null, relatedRecord:d.relatedRecord||null, notes:d.notes||null }));
+    }
+    function validateForSave(status,decisions){ const errors=[]; if(!decisions.length) errors.push('Select or choose an action for at least one finding.'); if(status==='approved'&&!$('savedBy').value.trim()) errors.push('Approved decision sets require an approver name.'); decisions.forEach(d=>{ if(['accept-risk','not-applicable','duplicate'].includes(d.action)&&!d.notes) errors.push(`${d.findingId}: notes are required for ${d.action}.`); if(d.action==='defer'&&!d.reviewAfter) errors.push(`${d.findingId}: a review date is required for defer.`); }); return errors; }
+    function saveDecisionSet(){ const status=document.querySelector('input[name="saveStatus"]:checked').value, decisions=selectedDecisions(), errors=validateForSave(status,decisions); if(errors.length){ const el=$('saveValidation'); el.className='banner error'; el.innerHTML='<strong>Cannot save yet</strong><ul>'+errors.map(e=>`<li>${escapeHtml(e)}</li>`).join('')+'</ul>'; return; } const now=new Date().toISOString(), env=state.package.papercloakCompass, out={ papercloakCompass:{ schemaVersion:env.schemaVersion, packageVersion:1, compassVersion:env.compassVersion, stage:'audits', packageType:'audit-decision-set', packageId:`ADS-${crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)}`, createdAt:now, viewerRequirements:{minimumVersion:VIEWER.version,testedThroughVersion:VIEWER.version} }, decisionSetId:`ADS-${crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)}`, status, savedBy:$('savedBy').value.trim()||null, approvedBy:status==='approved'?$('savedBy').value.trim():null, approvedAt:status==='approved'?now:null, notes:$('setNotes').value.trim()||null, source:{ auditId:state.package.source.auditId, auditRevision:state.package.source.auditRevision, decisionRecordVersion:state.package.source.decisionRecordVersion, auditHash:state.package.source.auditHash, decisionHash:state.package.source.decisionHash, sourcePackageId:env.packageId }, createdWith:{viewerVersion:VIEWER.version,sourceSchemaVersion:env.schemaVersion}, decisions }; download(`AuditDecisionSet-${out.source.auditId}-${status}-${stamp()}.json`,out); state.dirty=false; $('saveDialog').close(); }
+    function loadDecisionSet(data,name){ if(data?.papercloakCompass?.packageType!=='audit-decision-set') throw new Error('The selected file is not an audit decision set.'); if(data.source?.auditId!==state.package.source?.auditId) throw new Error(`Decision set is for ${data.source?.auditId}, not ${state.package.source?.auditId}.`); if(data.source?.auditRevision!==state.package.source?.auditRevision || data.source?.auditHash!==state.package.source?.auditHash) showBanner(`<strong>Stale decision warning</strong><br>${escapeHtml(name)} was created for a different audit revision or content hash. Review every loaded choice and approve it again before processing.`,'warn'); safeArray(data.decisions).forEach(d=>state.decisions.set(d.findingId,{...d,selected:true})); state.dirty=false; renderAuditItems(); }
+
+    async function readFile(file){ return JSON.parse(await file.text()); }
+    $('loadButton').onclick=()=>$('fileInput').click(); $('fileInput').onchange=async e=>{ try{ openPackage(await readFile(e.target.files[0]),e.target.files[0].name); }catch(err){ showBanner(`<strong>Could not open package</strong><br>${escapeHtml(err.message)}`,'error'); } e.target.value=''; };
+    $('loadDecisionsButton').onclick=()=>$('decisionInput').click(); $('decisionInput').onchange=async e=>{ try{ loadDecisionSet(await readFile(e.target.files[0]),e.target.files[0].name); }catch(err){ showBanner(`<strong>Could not load decisions</strong><br>${escapeHtml(err.message)}`,'error'); } e.target.value=''; };
+    $('pasteButton').onclick=()=>$('pastePanel').classList.toggle('open'); $('cancelPaste').onclick=()=>$('pastePanel').classList.remove('open'); $('openPasted').onclick=()=>{ try{ openPackage(JSON.parse($('pasteArea').value),'pasted JSON'); $('pastePanel').classList.remove('open'); }catch(err){ showBanner(`<strong>Could not open pasted JSON</strong><br>${escapeHtml(err.message)}`,'error'); } };
+    const drop=$('dropZone'); ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('drag');})); ['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('drag');})); drop.addEventListener('drop',async e=>{ const file=e.dataTransfer.files[0]; if(!file)return; try{openPackage(await readFile(file),file.name);}catch(err){showBanner(`<strong>Could not open dropped file</strong><br>${escapeHtml(err.message)}`,'error');} });
+    $('severityFilter').onchange=applyFilters; $('stateFilter').onchange=applyFilters; $('undecidedOnly').onchange=applyFilters; $('selectAll').onclick=()=>document.querySelectorAll('.card[data-id]:not(.hidden) .selectItem').forEach(x=>{x.checked=true;x.dispatchEvent(new Event('input'));}); $('clearSelection').onclick=()=>document.querySelectorAll('.selectItem').forEach(x=>{x.checked=false;x.dispatchEvent(new Event('input'));});
+    $('saveFull').onclick=()=>{ if(!state.package)return; const copy=(typeof structuredClone==='function')?structuredClone(state.package):JSON.parse(JSON.stringify(state.package)); copy.viewerAnnotations={viewerVersion:VIEWER.version,savedAt:new Date().toISOString(),decisions:[...state.decisions.values()]}; download(`CompassPackage-${slug(copy.papercloakCompass.packageId)}-${stamp()}.json`,copy); };
+    $('saveDecisions').onclick=()=>{ if(state.compatibility!=='compatible'){ showBanner('<strong>Approval disabled</strong><br>Update the Viewer or regenerate the package before saving decisions from a compatibility-warning state.','warn'); return; } $('saveValidation').className='banner hidden'; $('saveDialog').showModal(); };
+    $('cancelSave').onclick=()=>$('saveDialog').close(); $('confirmSave').onclick=saveDecisionSet;
+    $('rawButton').onclick=()=>{ $('rawJson').textContent=JSON.stringify(state.package,null,2); $('rawDialog').showModal(); }; $('closeRaw').onclick=()=>$('rawDialog').close(); $('copyRaw').onclick=()=>copyText($('rawJson').textContent); $('closeDiscussion').onclick=()=>$('discussionDialog').close(); $('copyDiscussion').onclick=()=>copyText($('discussionPrompt').textContent);
+    window.addEventListener('beforeunload',e=>{ if(state.dirty){ e.preventDefault(); e.returnValue=''; } });
+  </script>
+</body>
+</html>

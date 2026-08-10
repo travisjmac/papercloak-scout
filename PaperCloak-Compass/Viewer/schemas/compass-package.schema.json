@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papercloak.com/schemas/compass-package-v1.json",
+  "title": "PaperCloak Compass package envelope",
+  "type": "object",
+  "required": ["papercloakCompass"],
+  "properties": {
+    "papercloakCompass": {
+      "type": "object",
+      "required": ["schemaVersion", "packageVersion", "stage", "packageType", "packageId", "createdAt"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "packageVersion": { "type": "integer", "minimum": 1 },
+        "compassVersion": { "type": "string" },
+        "stage": { "enum": ["audits", "tasks", "specifications", "tests", "reports", "decisions", "exports", "status", "project"] },
+        "packageType": { "type": "string", "minLength": 1 },
+        "packageId": { "type": "string", "minLength": 1 },
+        "createdAt": { "type": "string", "minLength": 1 },
+        "viewerRequirements": {
+          "type": "object",
+          "properties": {
+            "minimumVersion": { "type": "string" },
+            "testedThroughVersion": { "type": "string" }
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
