@@ -11,6 +11,8 @@ ENV/
 
 # Test and tooling output
 .pytest_cache/
+.pytest-review-*/
+archive/pytest-review-output-*/
 .coverage
 htmlcov/
 .mypy_cache/
